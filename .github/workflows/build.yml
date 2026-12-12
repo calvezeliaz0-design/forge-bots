@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Publish APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Forge.apk
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add Forge.apk
+          git commit -m "APK build [skip ci]" || echo "no change"
+          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-apk
+          path: app/build/outputs/apk/debug/*.apk
